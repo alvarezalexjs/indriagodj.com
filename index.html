@@ -351,6 +351,27 @@
   .gig .btn{padding:14px 20px;font-size:12px}
   .gig.ghost{opacity:.42;transition:opacity .25s}
   .gig.ghost:hover{opacity:.8}
+  /* shows pasados: archivo compacto, en gris, debajo de la agenda */
+  .past-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:88px 0 0;padding-bottom:14px;border-bottom:2px solid var(--paper)}
+  .past-head[hidden]{display:none}
+  .past-head h3{margin:0;font-family:var(--fd);font-weight:800;font-size:clamp(26px,3.4vw,48px);letter-spacing:-.03em;line-height:.9;text-transform:uppercase;color:var(--paper)}
+  .past-head span{font-family:var(--fm);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#bdbdbb;white-space:nowrap}
+  .pgig{display:grid;grid-template-columns:150px 1fr 1.2fr 90px;gap:24px;align-items:baseline;padding:18px 0;border-bottom:1px solid rgba(237,237,235,.14);color:#9a9a98;transition:color .25s}
+  .pgig:hover{color:var(--paper)}
+  .pgig .pd{font-family:var(--fm);font-size:13px;letter-spacing:.12em}
+  .pgig .pw{font-family:var(--fd);font-weight:700;font-size:clamp(16px,1.6vw,21px);text-transform:uppercase;letter-spacing:-.01em}
+  .pgig .pv{font-family:var(--fm);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+  .pgig a{justify-self:end;font-family:var(--fm);font-size:11px;letter-spacing:.16em;text-transform:uppercase;border-bottom:1px solid currentColor}
+  .pgig.more-hidden{display:none}
+  .past-more{margin-top:24px;background:none;border:0;border-bottom:1px solid currentColor;color:#bdbdbb;font-family:var(--fm);font-size:12px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;padding:6px 0}
+  .past-more:hover{color:var(--paper)}
+  @media (max-width:700px){
+    .past-head{margin-top:64px}
+    .pgig{grid-template-columns:96px minmax(0,1fr);gap:4px 14px;padding:16px 0}
+    .pgig .pd{grid-row:span 3}
+    .pgig .pv{line-height:1.5}
+    .pgig a{grid-column:2;justify-self:start;margin-top:6px}
+  }
   /* booking alineado a la izquierda, como el resto */
   .booking{text-align:left}
   .booking .lead{margin:28px 0 0;max-width:560px}
@@ -472,7 +493,7 @@
   <div class="wrap">
     <div class="sec-head reveal"><h2 class="display" data-i18n="navDates"></h2><span class="meta" id="datesMeta"></span></div>
     <div id="upcoming"></div>
-    <h3 class="reveal" data-i18n="past" id="pastTitle"></h3>
+    <div class="past-head" id="pastHead"><h3 data-i18n="past"></h3><span id="pastCount"></span></div>
     <div id="past"></div>
   </div>
 </section>
@@ -593,14 +614,14 @@ var SITE = {
   ],
   platformsPendiente: false,
 
-  // Fechas: [fecha "AAAA-MM-DD", ciudad, país, club/evento, enlace entradas]
+  // Shows: [fecha "AAAA-MM-DD", ciudad, país, club/evento, enlace (entradas o evento)]
+  // Una sola lista, en cualquier orden. La web los separa sola: al día siguiente
+  // del show pasa de "Próximas" a "Shows pasados" (más reciente primero).
   // (ciudad, país y club se escriben una sola vez; si quieres traducirlos usa { en: "...", es: "..." })
-  upcoming: [
+  shows: [
     ["2026-12-04", "Barcelona", { en: "Spain", es: "España" }, "Fratello 2º Aniversario · NIX Barcelona", "https://ra.co/events/2587558"]
   ],
-  // Fechas pasadas: mientras esté vacío, el bloque "Recent" no se muestra.
-  // Ej.: ["2026-12-04", "Barcelona", { en: "Spain", es: "España" }, "Fratello 2º Aniversario · NIX Barcelona", ""]
-  past: [],
+  pastVisible: 6, // shows pasados visibles antes de "Ver todos"
   datesPendiente: false,
 
   bookingLead: {
@@ -628,7 +649,7 @@ var UI = {
   en: {
     navBio: "Bio", bioFull: "Bio full", bioLess: "Show less", navMusic: "Music", navDates: "Dates", navGallery: "Gallery", navBooking: "Booking", navPress: "Press Kit",
     nextDate: "Next date", sound: "Sound", listen: "Listen", bookingOpen: "Booking open", tba: "Next date TBA", book: "Book", metaBio: "Margarita Island → Barcelona", metaMusic: "Sets · Radio show", metaGallery: "Studio session · 2026", metaBooking: "Clubs · Festivals · Private events", descentLine: "Next stop: your dancefloor.", days: ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
-    upcoming: "Upcoming", past: "Recent", tickets: "Tickets", noDates: "New dates coming soon.",
+    upcoming: "Upcoming", past: "Past shows", shows: "shows", show: "show", seeAll: "See all", seeLess: "Show less", event: "Event", tickets: "Tickets", noDates: "New dates coming soon.",
     lastSet: "Latest set", playerSoon: "The SoundCloud / Mixcloud / YouTube player goes here.",
     tbd: "Placeholder", pending: "Pending", backTop: "Back to top ↑", rights: "All rights reserved.",
     menuOpen: "Open menu", close: "Close", prev: "Previous photo", next: "Next photo", gallery: "Photo gallery", photo: "Enlarged photo", player: "Player",
@@ -640,7 +661,7 @@ var UI = {
   es: {
     navBio: "Bio", bioFull: "Bio completa", bioLess: "Ver menos", navMusic: "Música", navDates: "Fechas", navGallery: "Galería", navBooking: "Booking", navPress: "Press Kit",
     nextDate: "Próxima fecha", sound: "Sonido", listen: "Escuchar", bookingOpen: "Booking abierto", tba: "Próxima fecha por anunciar", book: "Contratar", metaBio: "Isla de Margarita → Barcelona", metaMusic: "Sets · Radio show", metaGallery: "Sesión de estudio · 2026", metaBooking: "Clubes · Festivales · Eventos privados", descentLine: "Próxima parada: tu pista.", days: ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],
-    upcoming: "Próximas", past: "Recientes", tickets: "Entradas", noDates: "Nuevas fechas muy pronto.",
+    upcoming: "Próximas", past: "Shows pasados", shows: "shows", show: "show", seeAll: "Ver todos", seeLess: "Ver menos", event: "Evento", tickets: "Entradas", noDates: "Nuevas fechas muy pronto.",
     lastSet: "Último set", playerSoon: "Aquí irá el reproductor de SoundCloud / Mixcloud / YouTube.",
     tbd: "Provisional", pending: "Pendiente", backTop: "Volver arriba ↑", rights: "Todos los derechos reservados.",
     menuOpen: "Abrir menú", close: "Cerrar", prev: "Foto anterior", next: "Foto siguiente", gallery: "Galería de fotos", photo: "Foto ampliada", player: "Reproductor",
@@ -700,14 +721,34 @@ var UI = {
     }
     // fila "próxima fecha por anunciar": invita a contratar mientras la agenda es corta
     var tba = '<div class="gig ghost reveal in"><div class="d">—<small>'+ui.bookingOpen+'</small></div><div class="where">'+ui.tba+'</div><div class="venue">'+esc(SITE.email)+'</div><a class="btn" href="#booking">'+ui.book+'</a></div>';
+    // separar por fecha (hora local del visitante): el mismo día todavía cuenta como próximo
+    var now = new Date(), today = now.getFullYear()+"-"+("0"+(now.getMonth()+1)).slice(-2)+"-"+("0"+now.getDate()).slice(-2);
+    var all = (SITE.shows || []).slice().sort(function(a,b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0 });
+    SITE.upcoming = all.filter(function(g){ return g[0] >= today });
+    SITE.past = all.filter(function(g){ return g[0] < today }).reverse();
     $("#upcoming").innerHTML = SITE.upcoming.map(function(g){return gig(g)}).join("") + tba;
     $("#datesMeta").textContent = ui.upcoming + " · " + new Date().getFullYear();
     // franja de la portada: próxima fecha
     var nx = SITE.upcoming[0], hn = $("#heroNext b");
     if (nx) { var nd = nx[0].split("-"), venue = T(nx[3]).split("·").pop().trim(); hn.textContent = nd[2]+"."+nd[1]+" · "+venue }
     else hn.textContent = ui.bookingOpen;
-    $("#pastTitle").hidden = $("#past").hidden = !SITE.past.length;
-    $("#past").innerHTML = SITE.past.map(function(g){return gig(g,true)}).join("") + (SITE.datesPendiente ? '<p style="margin-top:16px">'+TBD+'</p>' : '');
+    // shows pasados: archivo compacto
+    var np = SITE.past.length, lim = SITE.pastVisible || 6;
+    $("#pastHead").hidden = $("#past").hidden = !np;
+    $("#pastCount").textContent = np + " " + (np === 1 ? ui.show : ui.shows);
+    $("#past").innerHTML = SITE.past.map(function(g, i){
+      var d = g[0].split("-");
+      return '<div class="pgig'+(i >= lim ? ' more-hidden' : '')+'"><span class="pd">'+d[2]+'.'+d[1]+'.'+d[0]+'</span>'
+        +'<span class="pw">'+esc(T(g[1]))+', '+esc(T(g[2]))+'</span><span class="pv">'+esc(T(g[3]))+'</span>'
+        +(g[4] ? '<a href="'+esc(g[4])+'"'+ext(g[4])+'>'+ui.event+' ↗</a>' : '<span></span>')+'</div>';
+    }).join("") + (np > lim ? '<button class="past-more" type="button" aria-expanded="false">'+ui.seeAll+' ('+np+')</button>' : '');
+    var pm = document.querySelector("#past .past-more");
+    if (pm) pm.onclick = function(){
+      var open = pm.getAttribute("aria-expanded") !== "true";
+      document.querySelectorAll("#past .pgig").forEach(function(r, i){ if (i >= lim) r.classList.toggle("more-hidden", !open) });
+      pm.setAttribute("aria-expanded", open); pm.textContent = open ? ui.seeLess : ui.seeAll+' ('+np+')';
+      if (window.ScrollTrigger) ScrollTrigger.refresh();
+    };
 
     var mail=$("#mail"); mail.textContent=SITE.email; mail.href="mailto:"+SITE.email;
     $("#contacts").innerHTML = SITE.contacts.map(function(c){
